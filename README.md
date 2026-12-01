@@ -58,7 +58,7 @@ Tots els processos aleatoris fan servir una llavor (*seed*) fixada per garantir 
 
 ## Autors
 
-- El vostre nom (GitHub: [adam-perez25](https://github.com/adam-perez25))
+- Adam Perez (GitHub: [adam-perez25](https://github.com/adam-perez25))
 
 ## Declaració d'ús d'IA
 
