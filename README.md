@@ -67,7 +67,7 @@ Els intervals de confiança s'han calculat amb *bootstrap* per partides. Els res
 ```
 lol-early-win-prediction/
 ├── data/          # base de dades (no inclosa, vegeu l'apartat Base de dades)
-├── figures/       # figura per a la presentació
+├── figures/       # figures per a la presentació
 ├── notebooks/
 │   ├── 01_exploracio.ipynb          # anàlisi exploratòria i decisions sobre les dades
 │   └── 02_models_i_resultats.ipynb  # partició, baselines, models, avaluació i conclusions
