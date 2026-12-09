@@ -90,7 +90,7 @@ lol-early-win-prediction/
    pip install -r requirements.txt
    ```
 3. Descarregueu la base de dades a `data/` (vegeu l'apartat Base de dades).
-4. Executeu els notebooks de `notebooks/` en ordre. El notebook 01 triga menys d'un minut. El 02 triga uns 15 minuts, sobretot per les cerques d'hiperparàmetres del KNN i del Random Forest.
+4. Executeu els notebooks de `notebooks/` en ordre. El notebook 01 triga menys d'un minut. El 02 triga entre 15 i 20 minuts, sobretot per les cerques d'hiperparàmetres del KNN i del Random Forest.
 
 Tots els processos aleatoris fan servir una llavor (*seed*) fixada per garantir la reproductibilitat.
 
