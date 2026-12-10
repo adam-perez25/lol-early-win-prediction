@@ -1,98 +1,139 @@
 # Quan podem predir el guanyador a League of Legends (solo queue)
 
-**Com de d'hora podem predir quin equip guanyarà una partida rankejada de League of Legends?**
+**Com de d'hora podem predir quin equip guanyarà una partida rankejada?**
 
-Aquest projecte compara models d'aprenentatge computacional que prediuen el guanyador d'una partida a partir d'estadístiques de joc (or, experiència, morts, objectius) registrades cada 2 minuts, des del minut 10 fins al final. L'objectiu és mesurar com millora la predicció a mesura que avança la partida i trobar el primer moment en què el resultat es pot predir de manera fiable.
+Aquest projecte compara models d'aprenentatge computacional que intenten predir el guanyador d'una partida de League of Legends a partir de les estadístiques de joc (or, experiència, morts i objectius) registrades cada dos minuts, des del minut 10 fins al final de la partida.
 
-Projecte de l'assignatura *Aprenentatge Computacional* (APC), Cas Kaggle 2026.
+L'objectiu és mesurar com millora la predicció a mesura que avança la partida i trobar el primer moment en què el resultat es pot predir de manera fiable.
 
 ## Base de dades
 
-- **Origen:** [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games) (Kaggle, llicència CC0)
-- **Contingut:** unes 25.000 partides rankejades de solo queue de nivell Platí, amb una fila per partida cada 2 minuts (242.572 files, 59 columnes)
-- **Atribut a predir:** `hasWon`, si l'equip blau ha guanyat la partida
+Hem fet servir el conjunt de dades [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games), publicat sota llicència CC0.
+
+Conté unes 25.000 partides rankejades de solo queue de nivell Platí. Les dades inclouen una fila per partida i per instant de temps, cosa que dona un total de 242.572 files i 59 columnes.
+
+- **Atribut a predir:** `hasWon`, que indica si l'equip blau ha guanyat
 - **Tasca:** classificació binària
+- **Freqüència:** una observació cada 2 minuts
 
-Les dades no s'inclouen al repositori per la seva mida. Per reproduir el projecte, descarregueu `lol_ranked_games.csv` des de la [pàgina de Kaggle](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games) i deseu-lo a la carpeta `data/`.
+Les dades no s'inclouen al repositori perquè ocupen massa espai. Es poden descarregar des de Kaggle i desar-les a `data/lol_ranked_games.csv`.
 
-## Metodologia
+## Com hem plantejat el projecte
 
-- Cada partida apareix en diverses files (una per instant de temps), així que totes les particions es fan **agrupant per `gameId`** per evitar *data leakage* entre entrenament i test. Fem servir `StratifiedGroupKFold`: un 80% de les partides per a train i un 20% per a test, amb la mateixa proporció de victòries a tots dos.
-- Les columnes que només es coneixen quan acaba la partida (`gameDuration`) s'exclouen dels atributs. També eliminem 4 columnes constants i `isFirstBlood`, que equival a `kills > 0` (vegeu el notebook 01).
-- Tot el preprocessament (escalat, atributs d'interacció, selecció d'atributs) s'ajusta només amb les dades d'entrenament, dins de `Pipeline`s de scikit-learn.
-- Comparem quatre models (**regressió logística, KNN, Random Forest i HistGradientBoosting**) amb validació creuada de 5 parts per partides i una cerca d'hiperparàmetres (`GridSearchCV`) per a cadascun. Les baselines són la classe majoritària i la regla **"guanya qui porta més or"**.
-- La mètrica principal és la **ROC-AUC**, i també mirem l'accuracy, que és vàlida perquè les classes estan equilibrades.
-- **Regla d'elecció**, fixada abans d'entrenar: el model amb millor ROC-AUC mitjana, tret que un model més senzill quedi a menys d'una desviació.
-- **Criteri de fiabilitat**, fixat abans de mirar el test: un minut és fiable si l'accuracy sobre les partides que encara es juguen és ≥ 80%.
-- El conjunt de test s'utilitza una sola vegada, al final, amb el model final ja triat.
+Com que cada partida apareix en diverses files —una per cada instant mesurat—, hem separat les dades agrupant-les per `gameId`. D'aquesta manera, totes les observacions d'una mateixa partida queden al mateix conjunt i evitem que una mateixa partida aparegui alhora a l'entrenament i al test (*data leakage*).
+
+Hem dividit les dades en:
+
+- 80% de les partides per a entrenament
+- 20% de les partides per a test
+- Validació creuada de 5 parts dins del 80% d'entrenament, mantenint la proporció de victòries a cada part
+
+Totes les particions es fan a nivell de partida mitjançant `StratifiedGroupKFold`.
+
+No hem inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida. També hem eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
+
+Tot el preprocessament —escalat, atributs d'interacció i selecció d'atributs— s'ha ajustat exclusivament amb les dades d'entrenament, dins de pipelines de scikit-learn.
+
+### Models comparats
+
+Hem comparat:
+
+- Regressió logística
+- KNN
+- Random Forest
+- HistGradientBoosting
+- Baseline de la classe majoritària
+- Baseline que prediu que guanyarà l'equip amb més or
+
+Per a cada model hem fet validació creuada i una cerca d'hiperparàmetres amb `GridSearchCV`.
+
+Hem utilitzat la ROC-AUC com a mètrica principal i també hem calculat l'accuracy, una mètrica adequada perquè les classes estan equilibrades.
+
+Abans d'entrenar, vam fixar la següent regla d'elecció: escollim el model amb millor ROC-AUC mitjana, tret que un model més senzill quedi a menys d'una desviació estàndard.
 
 ## Resultats
 
-### Comparació de models (validació creuada al train)
+### Comparació dels models
 
 | Model | ROC-AUC | Accuracy |
 |---|---|---|
 | Baseline: classe majoritària | 0,500 | 50,2% |
-| Baseline: guanya qui porta més or | 0,866 ± 0,003 | 78,2% |
-| **Regressió logística** (amb interaccions or × minut) | **0,883 ± 0,002** | **79,6%** |
+| Baseline: qui porta més or | 0,866 ± 0,003 | 78,2% |
+| **Regressió logística** | **0,883 ± 0,002** | **79,6%** |
 | HistGradientBoosting | 0,882 ± 0,002 | 79,5% |
 | Random Forest | 0,880 ± 0,002 | 79,3% |
 | KNN | 0,872 ± 0,002 | 78,5% |
 
-El model escollit és la **regressió logística**: té la millor ROC-AUC mitjana, supera els altres models a les 5 parts de la validació creuada i és el més senzill. Els models basats en arbres no la milloren: la relació entre l'avantatge d'or i la victòria té forma de corba en S, i la dependència del minut ja la recullen els atributs d'interacció.
+La relació entre l'avantatge d'or i la victòria té forma de corba en S, que és justament la forma de la regressió logística, i els atributs d'interacció recullen que el pes de l'or canvia amb el minut. Per això els models basats en arbres no la milloren.
 
-### Avaluació final (test, 4.984 partides)
+La regressió logística va quedar com a model escollit. Obté la millor ROC-AUC mitjana, supera els altres models a les cinc parts de validació creuada i és més senzilla que els models basats en arbres.
 
-| | ROC-AUC (IC 95%) | Accuracy (IC 95%) |
+**Model final:** regressió logística amb C = 1 i atributs d'interacció or × minut i experiència × minut.
+
+### Avaluació final
+
+Després de triar el model, vam fer una única avaluació sobre les 4.984 partides del conjunt de test:
+
+| Model | ROC-AUC (IC 95%) | Accuracy (IC 95%) |
 |---|---|---|
-| **Regressió logística** | **0,883** (0,875-0,890) | **79,4%** (78,6-80,1%) |
-| Baseline: guanya qui porta més or | 0,864 (0,854-0,872) | 78,0% (77,0-78,8%) |
+| **Regressió logística** | **0,883** (0,875–0,890) | **79,4%** (78,6–80,1%) |
+| Baseline: qui porta més or | 0,864 (0,854–0,872) | 78,0% (77,0–78,8%) |
 
-Els intervals de confiança s'han calculat amb *bootstrap* per partides. Els resultats al test coincideixen amb els de la validació creuada. El model està ben calibrat (*Brier score* de 0,140): quan diu "75%", l'equip blau guanya aproximadament 3 de cada 4 vegades.
+Els intervals de confiança s'han calculat amb *bootstrap* a nivell de partida. Els resultats del test són coherents amb els obtinguts a la validació creuada.
 
-### A partir de quin minut és fiable la predicció
+També hem avaluat la calibració del model. El *Brier score* és de 0,140; per exemple, quan el model diu que un equip té un 75% de probabilitats de guanyar, aquest equip acaba guanyant aproximadament tres de cada quatre vegades.
 
-| | Primer minut amb accuracy ≥ 80% | Fiable fins al minut |
+## A partir de quin minut es pot predir amb fiabilitat?
+
+Abans de mirar el conjunt de test, vam definir un minut com a fiable quan l'accuracy sobre les partides que encara es juguen era almenys del 80%.
+
+| Model | Primer minut fiable | Fiable fins al minut |
 |---|---|---|
-| **Regressió logística** | **18** (just al llindar), amb seguretat a partir del 20 | 40 |
-| Baseline: guanya qui porta més or | 20 | 32 |
+| **Regressió logística** | **18** — just al llindar, amb més seguretat a partir del 20 | 40 |
+| Baseline: qui porta més or | 20 | 32 |
 
-- El model s'avança uns 2 minuts a la regla de l'or i, sobretot, **continua sent fiable a les partides llargues**, quan les partides que queden són les igualades i l'or decideix menys.
-- **Partida a partida:** quan el model dona un 80% o més a un equip, encerta més del 90% de les vegades a qualsevol minut. Al minut 10 això ja passa en una de cada quatre partides, i al minut 26 en dues de cada tres.
-- **Errors:** es concentren a les partides igualades. Amb menys de 1.000 d'or de diferència el model encerta el 62% de les vegades, i amb més de 7.000, el 96%.
-- **Limitacions:** les remuntades no es poden preveure amb l'estat de la partida en aquell moment. Les dades només són de nivell Platí, i no inclouen els campions ni la composició dels equips.
+La regressió logística s'avança uns dos minuts a la regla de l'or i continua sent fiable a les partides llargues. Això és especialment útil quan les partides més igualades segueixen actives i l'avantatge d'or decideix menys.
 
-## Estructura del repositori
+Podem resumir els resultats així:
 
-```
+- Quan el model assigna una probabilitat del 80% o més a un equip, encerta més del 90% de les vegades, independentment del minut.
+- Al minut 10, això passa aproximadament en una de cada quatre partides.
+- Al minut 26, passa en aproximadament dues de cada tres.
+- Els errors se solen concentrar en les partides igualades:
+  - Amb menys de 1.000 d'or de diferència, el model encerta el 62% de les vegades.
+  - Amb més de 7.000 d'or de diferència, l'encerta el 96%.
+
+## Limitacions
+
+Les remuntades no es poden preveure bé a partir de l'estat de la partida en aquell moment. Aquestes dades només inclouen partides de nivell Platí i no contenen informació sobre els campions seleccionats ni sobre la composició dels equips.
+
+També hem d'entendre els resultats com una mesura del rendiment en aquest tipus de partides, i no necessàriament com una conclusió general per a tots els nivells i modes de joc.
+
+## Reproduir el projecte
+
+Els processos aleatoris utilitzen una llavor fixada per garantir la reproductibilitat.
+
+L'estructura del repositori és:
+
+```text
 lol-early-win-prediction/
-├── data/          # base de dades (no inclosa, vegeu l'apartat Base de dades)
+├── data/          # base de dades, no inclosa al repositori
 ├── figures/       # figures per a la presentació
 ├── notebooks/
-│   ├── 01_exploracio.ipynb          # anàlisi exploratòria i decisions sobre les dades
-│   └── 02_models_i_resultats.ipynb  # partició, baselines, models, avaluació i conclusions
+│   ├── 01_exploracio.ipynb
+│   └── 02_models_i_resultats.ipynb
 ├── README.md
 └── requirements.txt
 ```
 
-## Com executar el projecte
+Per reproduir els resultats:
 
-1. Cloneu el repositori:
-   ```bash
-   git clone https://github.com/adam-perez25/lol-early-win-prediction.git
-   cd lol-early-win-prediction
-   ```
-2. Creeu un entorn virtual i instal·leu les dependències:
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate        # Windows
-   source .venv/bin/activate     # macOS / Linux
-   pip install -r requirements.txt
-   ```
-3. Descarregueu la base de dades a `data/` (vegeu l'apartat Base de dades).
-4. Executeu els notebooks de `notebooks/` en ordre. El notebook 01 triga menys d'un minut. El 02 triga entre 15 i 20 minuts, sobretot per les cerques d'hiperparàmetres del KNN i del Random Forest.
+1. Descarrega `lol_ranked_games.csv` des de la [pàgina de Kaggle](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games).
+2. Desa el fitxer a la carpeta `data/`.
+3. Instal·la les dependències indicades a `requirements.txt`.
+4. Executa els notebooks de la carpeta `notebooks/` en ordre.
 
-Tots els processos aleatoris fan servir una llavor (*seed*) fixada per garantir la reproductibilitat.
+El temps d'execució depèn de l'ordinador i de l'entorn utilitzat. El notebook `02_models_i_resultats.ipynb` pot trigar força estona, principalment a causa de les cerques d'hiperparàmetres de KNN i Random Forest.
 
 ## Autors
 
@@ -100,10 +141,10 @@ Tots els processos aleatoris fan servir una llavor (*seed*) fixada per garantir 
 
 ## Declaració d'ús d'IA
 
-He fet servir **Claude** (Anthropic), un assistent d'IA, durant tot el projecte:
+He utilitzat **Claude** d'Anthropic com a assistent durant tot el projecte:
 
-- per comparar bases de dades candidates i definir l'objectiu del treball;
-- per escriure un primer esborrany del codi i dels textos dels notebooks, del README i de la presentació;
-- per revisar resultats i comprovar afirmacions sobre les dades.
+- per comparar bases de dades candidates i definir l'objectiu;
+- per fer un primer esborrany del codi i dels textos dels notebooks, del README i de la presentació;
+- per revisar els resultats i comprovar afirmacions sobre les dades.
 
-He revisat i editat els esborranys, he pres les decisions del projecte i he comprovat que les afirmacions es corresponen amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'hem verificat amb les dades (per exemple, el significat real de `isFirstBlood`).
+He revisat i modificat tots els esborranys, he pres les decisions del projecte i he verificat que les conclusions siguin compatibles amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'hem contrastada amb les dades —per exemple, quan vam investigar el significat real de `isFirstBlood`.
