@@ -141,10 +141,9 @@ El temps d'execució depèn de l'ordinador i de l'entorn utilitzat. El notebook 
 
 ## Declaració d'ús d'IA
 
-He utilitzat **Claude** d'Anthropic com a assistent durant tot el projecte:
+He utilitzat **Claude** d'Anthropic com a assistent durant el projecte:
 
-- per comparar bases de dades candidates i definir l'objectiu;
-- per fer un primer esborrany del codi i dels textos dels notebooks, del README i de la presentació;
+- per fer un primer esborrany del codi i dels textos;
 - per revisar els resultats i comprovar afirmacions sobre les dades.
 
-He revisat i modificat tots els esborranys, he pres les decisions del projecte i he verificat que les conclusions siguin compatibles amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'hem contrastada amb les dades —per exemple, quan vam investigar el significat real de `isFirstBlood`.
+He revisat i modificat tots els esborranys, he pres les decisions del projecte i he verificat que les conclusions siguin compatibles amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'he contrastada amb les dades —per exemple, quan vaig investigar el significat real de `isFirstBlood` o `isFirstTower`.
