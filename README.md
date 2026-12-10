@@ -8,7 +8,7 @@ L'objectiu és mesurar com millora la predicció a mesura que avança la partida
 
 ## Base de dades
 
-Hem fet servir el conjunt de dades [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games), publicat sota llicència CC0.
+He fet servir el conjunt de dades [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games), publicat sota llicència CC0.
 
 Conté unes 25.000 partides rankejades de solo queue de nivell Platí. Les dades inclouen una fila per partida i per instant de temps, cosa que dona un total de 242.572 files i 59 columnes.
 
@@ -18,11 +18,11 @@ Conté unes 25.000 partides rankejades de solo queue de nivell Platí. Les dades
 
 Les dades no s'inclouen al repositori perquè ocupen massa espai. Es poden descarregar des de Kaggle i desar-les a `data/lol_ranked_games.csv`.
 
-## Com hem plantejat el projecte
+## Com he plantejat el projecte
 
-Com que cada partida apareix en diverses files —una per cada instant mesurat—, hem separat les dades agrupant-les per `gameId`. D'aquesta manera, totes les observacions d'una mateixa partida queden al mateix conjunt i evitem que una mateixa partida aparegui alhora a l'entrenament i al test (*data leakage*).
+Com que cada partida apareix en diverses files —una per cada instant mesurat—, he separat les dades agrupant-les per `gameId`. D'aquesta manera, totes les observacions d'una mateixa partida queden al mateix conjunt i evito que una mateixa partida aparegui alhora a l'entrenament i al test (*data leakage*).
 
-Hem dividit les dades en:
+He dividit les dades en:
 
 - 80% de les partides per a entrenament
 - 20% de les partides per a test
@@ -30,13 +30,13 @@ Hem dividit les dades en:
 
 Totes les particions es fan a nivell de partida mitjançant `StratifiedGroupKFold`.
 
-No hem inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida. També hem eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
+No he inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida. També he eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
 
 Tot el preprocessament —escalat, atributs d'interacció i selecció d'atributs— s'ha ajustat exclusivament amb les dades d'entrenament, dins de pipelines de scikit-learn.
 
 ### Models comparats
 
-Hem comparat:
+He comparat:
 
 - Regressió logística
 - KNN
@@ -45,11 +45,11 @@ Hem comparat:
 - Baseline de la classe majoritària
 - Baseline que prediu que guanyarà l'equip amb més or
 
-Per a cada model hem fet validació creuada i una cerca d'hiperparàmetres amb `GridSearchCV`.
+Per a cada model he fet validació creuada i una cerca d'hiperparàmetres amb `GridSearchCV`.
 
-Hem utilitzat la ROC-AUC com a mètrica principal i també hem calculat l'accuracy, una mètrica adequada perquè les classes estan equilibrades.
+He utilitzat la ROC-AUC com a mètrica principal i també he calculat l'accuracy, una mètrica adequada perquè les classes estan equilibrades.
 
-Abans d'entrenar, vam fixar la següent regla d'elecció: escollim el model amb millor ROC-AUC mitjana, tret que un model més senzill quedi a menys d'una desviació estàndard.
+Abans d'entrenar, vaig fixar la següent regla d'elecció: escullo el model amb millor ROC-AUC mitjana, tret que un model més senzill quedi a menys d'una desviació estàndard.
 
 ## Resultats
 
@@ -72,7 +72,7 @@ La regressió logística va quedar com a model escollit. Obté la millor ROC-AUC
 
 ### Avaluació final
 
-Després de triar el model, vam fer una única avaluació sobre les 4.984 partides del conjunt de test:
+Després de triar el model, vaig fer una única avaluació sobre les 4.984 partides del conjunt de test:
 
 | Model | ROC-AUC (IC 95%) | Accuracy (IC 95%) |
 |---|---|---|
@@ -81,11 +81,11 @@ Després de triar el model, vam fer una única avaluació sobre les 4.984 partid
 
 Els intervals de confiança s'han calculat amb *bootstrap* a nivell de partida. Els resultats del test són coherents amb els obtinguts a la validació creuada.
 
-També hem avaluat la calibració del model. El *Brier score* és de 0,140; per exemple, quan el model diu que un equip té un 75% de probabilitats de guanyar, aquest equip acaba guanyant aproximadament tres de cada quatre vegades.
+També he avaluat la calibració del model. El *Brier score* és de 0,140; per exemple, quan el model diu que un equip té un 75% de probabilitats de guanyar, aquest equip acaba guanyant aproximadament tres de cada quatre vegades.
 
 ## A partir de quin minut es pot predir amb fiabilitat?
 
-Abans de mirar el conjunt de test, vam definir un minut com a fiable quan l'accuracy sobre les partides que encara es juguen era almenys del 80%.
+Abans de mirar el conjunt de test, vaig definir un minut com a fiable quan l'accuracy sobre les partides que encara es juguen era almenys del 80%.
 
 | Model | Primer minut fiable | Fiable fins al minut |
 |---|---|---|
@@ -94,7 +94,7 @@ Abans de mirar el conjunt de test, vam definir un minut com a fiable quan l'accu
 
 La regressió logística s'avança uns dos minuts a la regla de l'or i continua sent fiable a les partides llargues. Això és especialment útil quan les partides més igualades segueixen actives i l'avantatge d'or decideix menys.
 
-Podem resumir els resultats així:
+Puc resumir els resultats així:
 
 - Quan el model assigna una probabilitat del 80% o més a un equip, encerta més del 90% de les vegades, independentment del minut.
 - Al minut 10, això passa aproximadament en una de cada quatre partides.
@@ -107,7 +107,7 @@ Podem resumir els resultats així:
 
 Les remuntades no es poden preveure bé a partir de l'estat de la partida en aquell moment. Aquestes dades només inclouen partides de nivell Platí i no contenen informació sobre els campions seleccionats ni sobre la composició dels equips.
 
-També hem d'entendre els resultats com una mesura del rendiment en aquest tipus de partides, i no necessàriament com una conclusió general per a tots els nivells i modes de joc.
+Cal entendre els resultats com una mesura del rendiment en aquest tipus de partides, i no necessàriament com una conclusió general per a tots els nivells i modes de joc.
 
 ## Reproduir el projecte
 
