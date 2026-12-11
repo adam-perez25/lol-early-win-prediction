@@ -20,7 +20,7 @@ Les dades no s'inclouen al repositori perquè ocupen massa espai. Es poden desca
 
 ## Com he plantejat el projecte
 
-Com que cada partida apareix en diverses files —una per cada instant mesurat—, he separat les dades agrupant-les per `gameId`. D'aquesta manera, totes les observacions d'una mateixa partida queden al mateix conjunt i evito que una mateixa partida aparegui alhora a l'entrenament i al test (*data leakage*).
+Com que cada partida apareix en diverses files (una per cada instant mesurat), he separat les dades agrupant-les per `gameId`. D'aquesta manera, totes les observacions d'una mateixa partida queden al mateix conjunt i evito que una mateixa partida aparegui alhora a l'entrenament i al test (*data leakage*).
 
 He dividit les dades en:
 
@@ -32,7 +32,7 @@ Totes les particions es fan a nivell de partida mitjançant `StratifiedGroupKFol
 
 No he inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida. També he eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
 
-Tot el preprocessament —escalat, atributs d'interacció i selecció d'atributs— s'ha ajustat exclusivament amb les dades d'entrenament, dins de pipelines de scikit-learn.
+Tot el preprocessament (escalat, atributs d'interacció i selecció d'atributs) s'ha ajustat exclusivament amb les dades d'entrenament, dins de pipelines de scikit-learn.
 
 ### Models comparats
 
@@ -89,7 +89,7 @@ Abans de mirar el conjunt de test, vaig definir un minut com a fiable quan l'acc
 
 | Model | Primer minut fiable | Fiable fins al minut |
 |---|---|---|
-| **Regressió logística** | **18** — just al llindar, amb més seguretat a partir del 20 | 40 |
+| **Regressió logística** | **18** (just al llindar, amb més seguretat a partir del 20) | 40 |
 | Baseline: qui porta més or | 20 | 32 |
 
 La regressió logística s'avança uns dos minuts a la regla de l'or i continua sent fiable a les partides llargues. Això és especialment útil quan les partides més igualades segueixen actives i l'avantatge d'or decideix menys.
@@ -146,4 +146,4 @@ He utilitzat **Claude** d'Anthropic com a assistent durant el projecte:
 - per fer un primer esborrany del codi i dels textos;
 - per revisar els resultats i comprovar afirmacions sobre les dades.
 
-He revisat i modificat tots els esborranys, he pres les decisions del projecte i he verificat que les conclusions siguin compatibles amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'he contrastada amb les dades —per exemple, quan vaig investigar el significat real de `isFirstBlood` o `isFirstTower`.
+He revisat i modificat tots els esborranys, he pres les decisions del projecte i he verificat que les conclusions siguin compatibles amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'he contrastada amb les dades, per exemple quan vaig investigar el significat real de `isFirstBlood` o `isFirstTower`.
