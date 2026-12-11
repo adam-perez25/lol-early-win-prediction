@@ -103,6 +103,10 @@ Puc resumir els resultats així:
   - Amb menys de 1.000 d'or de diferència, el model encerta el 62% de les vegades.
   - Amb més de 7.000 d'or de diferència, l'encerta el 96%.
 
+## Cas d'ús
+
+El model es podria fer servir per mostrar en directe la probabilitat de victòria mentre es retransmet una partida de nivell Platí, actualitzada cada 2 minuts a partir del minut 10. Com que està ben calibrat, el percentatge es pot ensenyar tal com surt.
+
 ## Limitacions
 
 Les remuntades no es poden preveure bé a partir de l'estat de la partida en aquell moment. Aquestes dades només inclouen partides de nivell Platí i no contenen informació sobre els campions seleccionats ni sobre la composició dels equips.
