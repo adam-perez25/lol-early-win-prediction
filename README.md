@@ -1,153 +1,138 @@
-# Quan podem predir el guanyador a League of Legends (solo queue)
+# When can we predict the winner of a League of Legends game? (solo queue)
 
-**Com de d'hora podem predir quin equip guanyarà una partida rankejada?**
+*[Versió en català](README.ca.md)*
 
-Aquest projecte compara models d'aprenentatge computacional que intenten predir el guanyador d'una partida de League of Legends a partir de les estadístiques de joc (or, experiència, morts i objectius) registrades cada dos minuts, des del minut 10 fins al final de la partida.
+**How early can we predict which team will win a ranked game?**
 
-L'objectiu és mesurar com millora la predicció a mesura que avança la partida i trobar el primer moment en què el resultat es pot predir de manera fiable.
+This project compares machine learning models that predict the winner of a League of Legends game from in-game statistics (gold, experience, deaths and objectives) recorded every two minutes, from minute 10 to the end of the game.
 
-## Base de dades
+The goal is to measure how the prediction improves as the game goes on and to find the first moment at which the result can be predicted reliably.
 
-He fet servir el conjunt de dades [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games), publicat sota llicència CC0.
+## Data
 
-Conté unes 25.000 partides rankejades de solo queue de nivell Platí. Les dades inclouen una fila per partida i per instant de temps, cosa que dona un total de 242.572 files i 59 columnes.
+I used [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games), published under the CC0 license.
 
-- **Atribut a predir:** `hasWon`, que indica si l'equip blau ha guanyat
-- **Tasca:** classificació binària
-- **Freqüència:** una observació cada 2 minuts
+It has about 25,000 ranked solo queue games at Platinum level. There is one row per game and moment in time, for a total of 242,572 rows and 59 columns.
 
-Les dades no s'inclouen al repositori perquè ocupen massa espai. Es poden descarregar des de Kaggle i desar-les a `data/lol_ranked_games.csv`.
+- Target: `hasWon`, whether the blue team won
+- Task: binary classification
+- Frequency: one observation every 2 minutes
 
-## Com he plantejat el projecte
+The data is not included in the repository because of its size. Download it from Kaggle and save it as `data/lol_ranked_games.csv`.
 
-Com que cada partida apareix en diverses files (una per cada instant mesurat), he separat les dades agrupant-les per `gameId`. D'aquesta manera, totes les observacions d'una mateixa partida queden al mateix conjunt i evito que una mateixa partida aparegui alhora a l'entrenament i al test (*data leakage*).
+## Approach
 
-He dividit les dades en:
+Each game appears in several rows, one per recorded moment, so I split the data by `gameId`. All the rows of a game stay in the same set, and no game appears in both train and test (data leakage).
 
-- 80% de les partides per a entrenament
-- 20% de les partides per a test
-- Validació creuada de 5 parts dins del 80% d'entrenament, mantenint la proporció de victòries a cada part
+- 80% of the games for training
+- 20% of the games for testing
+- 5-fold cross-validation inside the training 80%, keeping the share of wins in each fold
 
-Totes les particions es fan a nivell de partida mitjançant `StratifiedGroupKFold`.
+All splits are made by game with `StratifiedGroupKFold`.
 
-No he inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida. També he eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
+I left out `gameDuration` because it is only known when the game ends. I also dropped the four constant columns and `isFirstBlood`, which carries the same information as `kills > 0`.
 
-Tot el preprocessament (escalat, atributs d'interacció i selecció d'atributs) s'ha ajustat exclusivament amb les dades d'entrenament, dins de pipelines de scikit-learn.
+All preprocessing (scaling, interaction attributes and attribute selection) is fitted on training data only, inside scikit-learn pipelines.
 
-### Models comparats
+### Models compared
 
-He comparat:
+Logistic regression, KNN, Random Forest and HistGradientBoosting, against two baselines: the majority class, and "the team with more gold wins". Each model was tuned with `GridSearchCV`.
 
-- Regressió logística
-- KNN
-- Random Forest
-- HistGradientBoosting
-- Baseline de la classe majoritària
-- Baseline que prediu que guanyarà l'equip amb més or
+The main metric is ROC-AUC. I also report accuracy, which is valid here because the classes are balanced.
 
-Per a cada model he fet validació creuada i una cerca d'hiperparàmetres amb `GridSearchCV`.
+Before training, I fixed the selection rule: take the model with the best mean ROC-AUC, unless a simpler one is within one standard deviation of it.
 
-He utilitzat la ROC-AUC com a mètrica principal i també he calculat l'accuracy, una mètrica adequada perquè les classes estan equilibrades.
+## Results
 
-Abans d'entrenar, vaig fixar la següent regla d'elecció: escullo el model amb millor ROC-AUC mitjana, tret que un model més senzill quedi a menys d'una desviació estàndard.
-
-## Resultats
-
-### Comparació dels models
+### Model comparison (cross-validation)
 
 | Model | ROC-AUC | Accuracy |
 |---|---|---|
-| Baseline: classe majoritària | 0,500 | 50,2% |
-| Baseline: qui porta més or | 0,866 ± 0,003 | 78,2% |
-| **Regressió logística** | **0,883 ± 0,002** | **79,6%** |
-| HistGradientBoosting | 0,882 ± 0,002 | 79,5% |
-| Random Forest | 0,880 ± 0,002 | 79,3% |
-| KNN | 0,872 ± 0,002 | 78,5% |
+| Baseline: majority class | 0.500 | 50.2% |
+| Baseline: more gold wins | 0.866 ± 0.003 | 78.2% |
+| **Logistic regression** | **0.883 ± 0.002** | **79.6%** |
+| HistGradientBoosting | 0.882 ± 0.002 | 79.5% |
+| Random Forest | 0.880 ± 0.002 | 79.3% |
+| KNN | 0.872 ± 0.002 | 78.5% |
 
-La relació entre l'avantatge d'or i la victòria té forma de corba en S, que és justament la forma de la regressió logística, i els atributs d'interacció recullen que el pes de l'or canvia amb el minut. Per això els models basats en arbres no la milloren.
+The relationship between gold lead and winning is an S-shaped curve, which is the shape of logistic regression, and the interaction attributes capture that the weight of gold changes with the minute. This is why the tree-based models do not improve on it.
 
-La regressió logística va quedar com a model escollit. Obté la millor ROC-AUC mitjana, supera els altres models a les cinc parts de validació creuada i és més senzilla que els models basats en arbres.
+Logistic regression has the best mean ROC-AUC, beats the other models in all 5 folds and is simpler than the tree-based ones.
 
-**Model final:** regressió logística amb C = 1 i atributs d'interacció or × minut i experiència × minut.
+**Final model:** logistic regression with C = 1 and the interaction attributes gold × minute and experience × minute.
 
-### Avaluació final
+### Final evaluation
 
-Després de triar el model, vaig fer una única avaluació sobre les 4.984 partides del conjunt de test:
+After choosing the model, I evaluated it once on the 4,984 games of the test set:
 
-| Model | ROC-AUC (IC 95%) | Accuracy (IC 95%) |
+| Model | ROC-AUC (95% CI) | Accuracy (95% CI) |
 |---|---|---|
-| **Regressió logística** | **0,883** (0,875–0,890) | **79,4%** (78,6–80,1%) |
-| Baseline: qui porta més or | 0,864 (0,854–0,872) | 78,0% (77,0–78,8%) |
+| **Logistic regression** | **0.883** (0.875–0.890) | **79.4%** (78.6–80.1%) |
+| Baseline: more gold wins | 0.864 (0.854–0.872) | 78.0% (77.0–78.8%) |
 
-Els intervals de confiança s'han calculat amb *bootstrap* a nivell de partida. Els resultats del test són coherents amb els obtinguts a la validació creuada.
+The confidence intervals come from a bootstrap by game. The test results match the cross-validation ones.
 
-També he avaluat la calibració del model. El *Brier score* és de 0,140; per exemple, quan el model diu que un equip té un 75% de probabilitats de guanyar, aquest equip acaba guanyant aproximadament tres de cada quatre vegades.
+The model is well calibrated, with a Brier score of 0.140. When it says a team has a 75% chance of winning, that team wins about three times out of four.
 
-## A partir de quin minut es pot predir amb fiabilitat?
+## From which minute is the prediction reliable?
 
-Abans de mirar el conjunt de test, vaig definir un minut com a fiable quan l'accuracy sobre les partides que encara es juguen era almenys del 80%.
+Before looking at the test set, I defined a minute as reliable when the accuracy over the games still being played was at least 80%.
 
-| Model | Primer minut fiable | Fiable fins al minut |
+| Model | First reliable minute | Reliable until minute |
 |---|---|---|
-| **Regressió logística** | **18** (just al llindar, amb més seguretat a partir del 20) | 40 |
-| Baseline: qui porta més or | 20 | 32 |
+| **Logistic regression** | **18** (right at the threshold, safer from 20) | 40 |
+| Baseline: more gold wins | 20 | 32 |
 
-La regressió logística s'avança uns dos minuts a la regla de l'or i continua sent fiable a les partides llargues. Això és especialment útil quan les partides més igualades segueixen actives i l'avantatge d'or decideix menys.
+Logistic regression gets there about two minutes before the gold rule and stays reliable in long games, where the games still being played are the even ones and gold decides less.
 
-Puc resumir els resultats així:
+- When the model gives a team 80% or more, it is right more than 90% of the time, at any minute.
+- At minute 10 this happens in about one game in four.
+- At minute 26 it happens in about two in three.
+- Errors concentrate in even games: with less than 1,000 gold of difference the model is right 62% of the time, and with more than 7,000 it is right 96% of the time.
 
-- Quan el model assigna una probabilitat del 80% o més a un equip, encerta més del 90% de les vegades, independentment del minut.
-- Al minut 10, això passa aproximadament en una de cada quatre partides.
-- Al minut 26, passa en aproximadament dues de cada tres.
-- Els errors se solen concentrar en les partides igualades:
-  - Amb menys de 1.000 d'or de diferència, el model encerta el 62% de les vegades.
-  - Amb més de 7.000 d'or de diferència, l'encerta el 96%.
+## Use case
 
-## Cas d'ús
+The model could show the live win probability while a Platinum game is being streamed, updated every 2 minutes from minute 10. Because it is well calibrated, the percentage can be shown as it comes out.
 
-El model es podria fer servir per mostrar en directe la probabilitat de victòria mentre es retransmet una partida de nivell Platí, actualitzada cada 2 minuts a partir del minut 10. Com que està ben calibrat, el percentatge es pot ensenyar tal com surt.
+## Limitations
 
-## Limitacions
+Comebacks cannot be foreseen from the state of the game at that moment. The data only covers Platinum games and has no information about champions or team compositions.
 
-Les remuntades no es poden preveure bé a partir de l'estat de la partida en aquell moment. Aquestes dades només inclouen partides de nivell Platí i no contenen informació sobre els campions seleccionats ni sobre la composició dels equips.
+Read the results as performance on this kind of game, not as a general conclusion for every level and game mode.
 
-Cal entendre els resultats com una mesura del rendiment en aquest tipus de partides, i no necessàriament com una conclusió general per a tots els nivells i modes de joc.
+## Reproducing the project
 
-## Reproduir el projecte
-
-Els processos aleatoris utilitzen una llavor fixada per garantir la reproductibilitat.
-
-L'estructura del repositori és:
+Random processes use a fixed seed.
 
 ```text
 lol-early-win-prediction/
-├── data/          # base de dades, no inclosa al repositori
-├── figures/       # figures per a la presentació
+├── data/          # dataset, not included
+├── figures/       # presentation figures
 ├── notebooks/
-│   ├── 01_exploracio.ipynb
-│   └── 02_models_i_resultats.ipynb
+│   ├── lol_winner_prediction_en.ipynb   # English, exploration and models
+│   ├── 01_exploracio.ipynb              # Catalan, exploration
+│   └── 02_models_i_resultats.ipynb      # Catalan, models and results
 ├── README.md
+├── README.ca.md
 └── requirements.txt
 ```
 
-Per reproduir els resultats:
+1. Download `lol_ranked_games.csv` from the [Kaggle page](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games).
+2. Save it in `data/`.
+3. Install the dependencies in `requirements.txt`.
+4. Run `notebooks/lol_winner_prediction_en.ipynb` (or the two Catalan notebooks in order).
 
-1. Descarrega `lol_ranked_games.csv` des de la [pàgina de Kaggle](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games).
-2. Desa el fitxer a la carpeta `data/`.
-3. Instal·la les dependències indicades a `requirements.txt`.
-4. Executa els notebooks de la carpeta `notebooks/` en ordre.
+Run time depends on the machine. The KNN and Random Forest hyperparameter searches take the longest.
 
-El temps d'execució depèn de l'ordinador i de l'entorn utilitzat. El notebook `02_models_i_resultats.ipynb` pot trigar força estona, principalment a causa de les cerques d'hiperparàmetres de KNN i Random Forest.
-
-## Autors
+## Author
 
 - Adam Perez (GitHub: [adam-perez25](https://github.com/adam-perez25))
 
-## Declaració d'ús d'IA
+## AI use statement
 
-He utilitzat **Claude** d'Anthropic com a assistent durant el projecte:
+I used **Claude** by Anthropic as an assistant during the project:
 
-- per fer un primer esborrany del codi i dels textos;
-- per revisar els resultats i comprovar afirmacions sobre les dades.
+- to write a first draft of the code and the text;
+- to review the results and check claims about the data.
 
-He revisat i modificat tots els esborranys, he pres les decisions del projecte i he verificat que les conclusions siguin compatibles amb les dades. Quan una afirmació no em quadrava, l'he qüestionada i l'he contrastada amb les dades, per exemple quan vaig investigar el significat real de `isFirstBlood` o `isFirstTower`.
+I reviewed and modified every draft, made the project decisions and checked that the conclusions agree with the data. When a claim did not add up, I questioned it and tested it against the data, for example when I investigated what `isFirstBlood` and `isFirstTower` really mean.
