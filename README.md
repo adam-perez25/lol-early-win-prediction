@@ -94,6 +94,26 @@ Logistic regression gets there about two minutes before the gold rule and stays 
 
 The model could show the live win probability while a Platinum game is being streamed, updated every 2 minutes from minute 10. Because it is well calibrated, the percentage can be shown as it comes out.
 
+## API
+
+The final model is also available as a small web API (FastAPI). With the dataset in `data/`:
+
+```bash
+pip install -r api/requirements.txt
+python -m api.train          # fits the model, prints the test metrics and saves api/model.joblib
+uvicorn api.main:app
+```
+
+Send the state of a game to `POST /predict`. Objectives you leave out (drakes, turrets and so on) count as none taken.
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{"frame": 20, "goldDiff": 2500, "expDiff": 1800, "champLevelDiff": 0.4, "kills": 14, "deaths": 10, "assists": 18, "wardsPlaced": 45, "wardsDestroyed": 6, "wardsLost": 5, "destroyedMidOuterTurret": 1}'
+```
+
+The answer has the win probability of each team, the predicted winner, `clear_favourite` (one team has 80% or more) and `reliable_minute` (minutes 18 to 40). The interactive documentation is at `http://127.0.0.1:8000/docs`.
+
+Run the tests with `pytest`.
+
 ## Limitations
 
 Comebacks cannot be foreseen from the state of the game at that moment. The data only covers Platinum games and has no information about champions or team compositions.
@@ -106,6 +126,7 @@ Random processes use a fixed seed.
 
 ```text
 lol-early-win-prediction/
+├── api/           # web API for the final model
 ├── data/          # dataset, not included
 ├── figures/       # presentation figures
 ├── notebooks/
@@ -113,6 +134,7 @@ lol-early-win-prediction/
 │   ├── 01_exploracio.ipynb              # Catalan, exploration
 │   └── 02_models_i_resultats.ipynb      # Catalan, models and results
 ├── README.md
+├── tests/         # API tests
 ├── README.ca.md
 └── requirements.txt
 ```

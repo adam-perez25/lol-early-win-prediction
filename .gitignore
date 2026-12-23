@@ -22,3 +22,5 @@ kaggle.json
 .idea/
 .DS_Store
 Thumbs.db
+# Trained model (python -m api.train)
+api/model.joblib
