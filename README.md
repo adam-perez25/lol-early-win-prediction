@@ -2,11 +2,7 @@
 
 *[Versió en català](README.ca.md)*
 
-**How early can we predict which team will win a ranked game?**
-
-This project compares machine learning models that predict the winner of a League of Legends game from in-game statistics (gold, experience, deaths and objectives) recorded every two minutes, from minute 10 to the end of the game.
-
-The goal is to measure how the prediction improves as the game goes on and to find the first moment at which the result can be predicted reliably.
+This project compares machine learning models that predict the winner of a League of Legends game from in-game statistics (gold, experience, deaths and objectives) recorded every two minutes, from minute 10 to the end of the game. I wanted to see how the prediction improves as a game goes on, and from which minute the result can be predicted reliably.
 
 ## Data
 
@@ -55,11 +51,11 @@ Before training, I fixed the selection rule: take the model with the best mean R
 | Random Forest | 0.880 ± 0.002 | 79.3% |
 | KNN | 0.872 ± 0.002 | 78.5% |
 
-The relationship between gold lead and winning is an S-shaped curve, which is the shape of logistic regression, and the interaction attributes capture that the weight of gold changes with the minute. This is why the tree-based models do not improve on it.
+The chance of winning follows an S-shaped curve against the gold lead, which is the shape logistic regression fits. The interaction attributes cover the fact that gold weighs differently depending on the minute. This is why the tree-based models do not improve on it.
 
 Logistic regression has the best mean ROC-AUC, beats the other models in all 5 folds and is simpler than the tree-based ones.
 
-**Final model:** logistic regression with C = 1 and the interaction attributes gold × minute and experience × minute.
+The final model is logistic regression with C = 1 and the interaction attributes gold × minute and experience × minute.
 
 ### Final evaluation
 
@@ -67,8 +63,8 @@ After choosing the model, I evaluated it once on the 4,984 games of the test set
 
 | Model | ROC-AUC (95% CI) | Accuracy (95% CI) |
 |---|---|---|
-| **Logistic regression** | **0.883** (0.875–0.890) | **79.4%** (78.6–80.1%) |
-| Baseline: more gold wins | 0.864 (0.854–0.872) | 78.0% (77.0–78.8%) |
+| **Logistic regression** | **0.883** (0.875 to 0.890) | **79.4%** (78.6 to 80.1%) |
+| Baseline: more gold wins | 0.864 (0.854 to 0.872) | 78.0% (77.0 to 78.8%) |
 
 The confidence intervals come from a bootstrap by game. The test results match the cross-validation ones.
 
@@ -94,6 +90,26 @@ Logistic regression gets there about two minutes before the gold rule and stays 
 
 The model could show the live win probability while a Platinum game is being streamed, updated every 2 minutes from minute 10. Because it is well calibrated, the percentage can be shown as it comes out.
 
+## API
+
+The final model is also available as a small web API (FastAPI). With the dataset in `data/`:
+
+```bash
+pip install -r api/requirements.txt
+python -m api.train          # fits the model, prints the test metrics and saves api/model.joblib
+uvicorn api.main:app
+```
+
+Send the state of a game to `POST /predict`. Objectives you leave out (drakes, turrets and so on) count as none taken.
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{"frame": 20, "goldDiff": 2500, "expDiff": 1800, "champLevelDiff": 0.4, "kills": 14, "deaths": 10, "assists": 18, "wardsPlaced": 45, "wardsDestroyed": 6, "wardsLost": 5, "destroyedMidOuterTurret": 1}'
+```
+
+The answer has the win probability of each team, the predicted winner, `clear_favourite` (one team has 80% or more) and `reliable_minute` (minutes 18 to 40). The interactive documentation is at `http://127.0.0.1:8000/docs`.
+
+Run the tests with `pytest`.
+
 ## Limitations
 
 Comebacks cannot be foreseen from the state of the game at that moment. The data only covers Platinum games and has no information about champions or team compositions.
@@ -106,12 +122,14 @@ Random processes use a fixed seed.
 
 ```text
 lol-early-win-prediction/
+├── api/           # web API for the final model
 ├── data/          # dataset, not included
 ├── figures/       # presentation figures
 ├── notebooks/
 │   ├── lol_winner_prediction_en.ipynb   # English, exploration and models
 │   ├── 01_exploracio.ipynb              # Catalan, exploration
 │   └── 02_models_i_resultats.ipynb      # Catalan, models and results
+├── tests/         # API tests
 ├── README.md
 ├── README.ca.md
 └── requirements.txt
