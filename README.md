@@ -2,11 +2,7 @@
 
 *[Versió en català](README.ca.md)*
 
-**How early can we predict which team will win a ranked game?**
-
-This project compares machine learning models that predict the winner of a League of Legends game from in-game statistics (gold, experience, deaths and objectives) recorded every two minutes, from minute 10 to the end of the game.
-
-The goal is to measure how the prediction improves as the game goes on and to find the first moment at which the result can be predicted reliably.
+This project compares machine learning models that predict the winner of a League of Legends game from in-game statistics (gold, experience, deaths and objectives) recorded every two minutes, from minute 10 to the end of the game. I wanted to see how the prediction improves as a game goes on, and from which minute the result can be predicted reliably.
 
 ## Data
 
@@ -55,11 +51,11 @@ Before training, I fixed the selection rule: take the model with the best mean R
 | Random Forest | 0.880 ± 0.002 | 79.3% |
 | KNN | 0.872 ± 0.002 | 78.5% |
 
-The relationship between gold lead and winning is an S-shaped curve, which is the shape of logistic regression, and the interaction attributes capture that the weight of gold changes with the minute. This is why the tree-based models do not improve on it.
+The chance of winning follows an S-shaped curve against the gold lead, which is the shape logistic regression fits. The interaction attributes cover the fact that gold weighs differently depending on the minute. This is why the tree-based models do not improve on it.
 
 Logistic regression has the best mean ROC-AUC, beats the other models in all 5 folds and is simpler than the tree-based ones.
 
-**Final model:** logistic regression with C = 1 and the interaction attributes gold × minute and experience × minute.
+The final model is logistic regression with C = 1 and the interaction attributes gold × minute and experience × minute.
 
 ### Final evaluation
 
@@ -67,8 +63,8 @@ After choosing the model, I evaluated it once on the 4,984 games of the test set
 
 | Model | ROC-AUC (95% CI) | Accuracy (95% CI) |
 |---|---|---|
-| **Logistic regression** | **0.883** (0.875–0.890) | **79.4%** (78.6–80.1%) |
-| Baseline: more gold wins | 0.864 (0.854–0.872) | 78.0% (77.0–78.8%) |
+| **Logistic regression** | **0.883** (0.875 to 0.890) | **79.4%** (78.6 to 80.1%) |
+| Baseline: more gold wins | 0.864 (0.854 to 0.872) | 78.0% (77.0 to 78.8%) |
 
 The confidence intervals come from a bootstrap by game. The test results match the cross-validation ones.
 
@@ -133,8 +129,8 @@ lol-early-win-prediction/
 │   ├── lol_winner_prediction_en.ipynb   # English, exploration and models
 │   ├── 01_exploracio.ipynb              # Catalan, exploration
 │   └── 02_models_i_resultats.ipynb      # Catalan, models and results
-├── README.md
 ├── tests/         # API tests
+├── README.md
 ├── README.ca.md
 └── requirements.txt
 ```
