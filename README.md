@@ -92,7 +92,7 @@ The model could show the live win probability while a Platinum game is being str
 
 ## API
 
-The final model is also available as a small web API (FastAPI). With the dataset in `data/`:
+The final model is also available as a small web API (FastAPI). It needs Python 3.12 or newer. With the dataset in `data/`:
 
 ```bash
 pip install -r api/requirements.txt
@@ -137,7 +137,7 @@ lol-early-win-prediction/
 
 1. Download `lol_ranked_games.csv` from the [Kaggle page](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games).
 2. Save it in `data/`.
-3. Install the dependencies in `requirements.txt`.
+3. With Python 3.12 or newer, install the dependencies in `requirements.txt`.
 4. Run `notebooks/lol_winner_prediction_en.ipynb` (or the two Catalan notebooks in order).
 
 Run time depends on the machine. The KNN and Random Forest hyperparameter searches take the longest.

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -55,3 +57,36 @@ def test_missing_model_answers_503(monkeypatch):
     client = TestClient(main.app)
     assert client.get("/health").status_code == 503
     assert client.post("/predict", json=EVEN_GAME).status_code == 503
+
+
+def raw_post(body):
+    client = TestClient(main.app, raise_server_exceptions=False)
+    return client.post("/predict", content=body, headers={"Content-Type": "application/json"})
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity", "1e400"])
+@pytest.mark.parametrize("field", ["goldDiff", "champLevelDiff"])
+def test_non_finite_numbers_are_rejected_without_echoing_them(field, value):
+    body = json.dumps({**EVEN_GAME, field: "VALUE"}).replace('"VALUE"', value)
+    response = raw_post(body)
+    assert response.status_code == 422, response.text
+    assert response.json()["detail"][0]["loc"] == ["body", field]
+    assert set(response.json()["detail"][0]) == {"type", "loc", "msg"}
+
+
+def test_field_name_that_cannot_be_encoded_is_rejected():
+    assert raw_post(r'{"\ud800": 1}').status_code == 422
+
+
+@pytest.mark.parametrize("changes", [
+    {"killedElderDrake": 1000}, {"lostFireDrake": 6}, {"killedRiftHerald": 3},
+    {"destroyedMidOuterTurret": 2}, {"kills": 500}, {"goldDiff": -100_000},
+])
+def test_impossible_game_state_is_rejected(changes):
+    assert raw_post(json.dumps({**EVEN_GAME, **changes})).status_code == 422
+
+
+def test_largest_values_in_the_data_are_accepted(client):
+    predict(client, goldDiff=23432, expDiff=43304, champLevelDiff=-4.0, kills=69, deaths=72,
+            assists=137, wardsPlaced=1014, wardsDestroyed=115, wardsLost=107, killedElderDrake=3,
+            lostBaronNashor=4, destroyedBotInhibitor=4, lostBotBaseTurret=2)
