@@ -111,6 +111,26 @@ Puc resumir els resultats així:
 
 El model es podria fer servir per mostrar en directe la probabilitat de victòria mentre es retransmet una partida de nivell Platí, actualitzada cada 2 minuts a partir del minut 10. Com que està ben calibrat, el percentatge es pot ensenyar tal com surt.
 
+## API
+
+El model final també està disponible com una petita API web (FastAPI). Necessita Python 3.12 o superior. Amb les dades a `data/`:
+
+```bash
+pip install -r api/requirements.txt
+python -m api.train          # entrena el model, mostra les mètriques de test i desa api/model.joblib
+uvicorn api.main:app
+```
+
+Envia l'estat d'una partida a `POST /predict`. Els objectius que no indiquis (dracs, torres, etc.) compten com a no aconseguits.
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{"frame": 20, "goldDiff": 2500, "expDiff": 1800, "champLevelDiff": 0.4, "kills": 14, "deaths": 10, "assists": 18, "wardsPlaced": 45, "wardsDestroyed": 6, "wardsLost": 5, "destroyedMidOuterTurret": 1}'
+```
+
+La resposta conté la probabilitat de victòria de cada equip, el guanyador previst, `clear_favourite` (un equip té un 80% o més) i `reliable_minute` (minuts 20 a 32). La documentació interactiva és a `http://127.0.0.1:8000/docs`.
+
+Els tests s'executen amb `pytest`.
+
 ## Limitacions
 
 Les remuntades no es poden preveure bé a partir de l'estat de la partida en aquell moment. Aquestes dades només inclouen partides de nivell Platí i no contenen informació sobre els campions seleccionats ni sobre la composició dels equips.
@@ -125,12 +145,16 @@ L'estructura del repositori és:
 
 ```text
 lol-early-win-prediction/
+├── api/           # API web del model final
 ├── data/          # base de dades, no inclosa al repositori
 ├── figures/       # figures per a la presentació
 ├── notebooks/
-│   ├── 01_exploracio.ipynb
-│   └── 02_models_i_resultats.ipynb
+│   ├── lol_winner_prediction_en.ipynb   # anglès, exploració i models
+│   ├── 01_exploracio.ipynb              # català, exploració
+│   └── 02_models_i_resultats.ipynb      # català, models i resultats
+├── tests/         # tests de l'API
 ├── README.md
+├── README.ca.md
 └── requirements.txt
 ```
 
@@ -139,7 +163,7 @@ Per reproduir els resultats:
 1. Descarrega `lol_ranked_games.csv` des de la [pàgina de Kaggle](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games).
 2. Desa el fitxer a la carpeta `data/`.
 3. Amb Python 3.12 o superior, instal·la les dependències indicades a `requirements.txt`.
-4. Executa els notebooks de la carpeta `notebooks/` en ordre.
+4. Executa els notebooks `01_exploracio.ipynb` i `02_models_i_resultats.ipynb` en ordre (o `lol_winner_prediction_en.ipynb`, en anglès).
 
 El temps d'execució depèn de l'ordinador i de l'entorn utilitzat. El notebook `02_models_i_resultats.ipynb` pot trigar força estona, principalment a causa de les cerques d'hiperparàmetres de KNN i Random Forest.
 
