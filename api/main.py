@@ -11,7 +11,6 @@ from api.model import FEATURES, MODEL_PATH, build_row
 
 REQUIRED = ["goldDiff", "expDiff", "champLevelDiff", "kills", "deaths", "assists",
             "wardsPlaced", "wardsDestroyed", "wardsLost"]
-SIGNED = {"goldDiff", "expDiff", "champLevelDiff"}
 RELIABLE_MINUTES = range(18, 41)  # accuracy >= 80% on the test set
 CLEAR_FAVOURITE = 0.8
 # Upper bounds: the largest value in the data for either team, plus a small margin.
