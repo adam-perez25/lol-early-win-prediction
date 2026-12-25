@@ -138,7 +138,7 @@ Per reproduir els resultats:
 
 1. Descarrega `lol_ranked_games.csv` des de la [pàgina de Kaggle](https://www.kaggle.com/datasets/bobbyscience/league-of-legends-soloq-ranked-games).
 2. Desa el fitxer a la carpeta `data/`.
-3. Instal·la les dependències indicades a `requirements.txt`.
+3. Amb Python 3.12 o superior, instal·la les dependències indicades a `requirements.txt`.
 4. Executa els notebooks de la carpeta `notebooks/` en ordre.
 
 El temps d'execució depèn de l'ordinador i de l'entorn utilitzat. El notebook `02_models_i_resultats.ipynb` pot trigar força estona, principalment a causa de les cerques d'hiperparàmetres de KNN i Random Forest.

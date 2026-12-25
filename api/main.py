@@ -2,24 +2,49 @@
 from functools import lru_cache
 
 import joblib
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from api.model import FEATURES, MODEL_PATH, build_row
 
 REQUIRED = ["goldDiff", "expDiff", "champLevelDiff", "kills", "deaths", "assists",
             "wardsPlaced", "wardsDestroyed", "wardsLost"]
-SIGNED = {"goldDiff", "expDiff", "champLevelDiff"}
 RELIABLE_MINUTES = range(20, 33)  # accuracy >= 80% on the test set
 CLEAR_FAVOURITE = 0.8
-LIMIT = 1_000_000  # far above any real game, keeps absurd numbers out
+# Upper bounds: the largest value in the data for either team, plus a small margin.
+# Turrets and heralds get no margin, since the game has no more of them.
+GOLD_LIMIT, EXP_LIMIT, LEVEL_LIMIT = 30_000, 50_000, 5  # either team can be ahead
+MAXIMA = {"kills": 90, "deaths": 90, "assists": 170,
+          "wardsPlaced": 1200, "wardsDestroyed": 140, "wardsLost": 140}
+SIGNED = {"goldDiff": GOLD_LIMIT, "expDiff": EXP_LIMIT, "champLevelDiff": LEVEL_LIMIT}
+
+
+def _upper_bound(name):
+    if name in MAXIMA:
+        return MAXIMA[name]
+    if name.endswith("ElderDrake") or name.endswith("BaronNashor"):
+        return 5
+    if name.endswith("Drake"):
+        return 4  # four of one element is the most a team can take
+    if name.endswith("Inhibitor"):
+        return 5  # inhibitors respawn
+    if name.endswith("RiftHerald") or name.endswith("BotBaseTurret"):
+        return 2
+    return 1  # a lane turret
 
 
 def _field(name):
     kind = float if name == "champLevelDiff" else int
     default = ... if name in REQUIRED else 0
-    limits = {"ge": -LIMIT if name in SIGNED else 0, "le": LIMIT}
-    return kind, Field(default, allow_inf_nan=False, **limits) if kind is float else Field(default, **limits)
+    if name in SIGNED:
+        limits = {"ge": -SIGNED[name], "le": SIGNED[name]}
+    else:
+        limits = {"ge": 0, "le": _upper_bound(name)}
+    if kind is float:
+        limits["allow_inf_nan"] = False
+    return kind, Field(default, **limits)
 
 
 class _Strict(BaseModel):
@@ -54,6 +79,17 @@ def load_model():
 
 
 app = FastAPI(title="LoL win probability", description="Blue team win probability for a Platinum solo queue game.")
+
+
+@app.exception_handler(RequestValidationError)
+def invalid_request(request: Request, error: RequestValidationError):
+    """Say which field is wrong without sending the input back: NaN is not valid JSON."""
+    detail = [{
+        "type": e["type"],
+        "loc": [p.encode(errors="replace").decode() if isinstance(p, str) else p for p in e["loc"]],
+        "msg": e["msg"],
+    } for e in error.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 def require_model():
