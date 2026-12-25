@@ -9,8 +9,13 @@ from api.model import FEATURES, MODEL_PATH, build_pipeline
 DATA_PATH = MODEL_PATH.parents[1] / "data" / "lol_ranked_games.csv"
 
 
+def drop_finished_rows(df):
+    """Remove the rows recorded after their game had ended. gameDuration is in milliseconds."""
+    return df[df["frame"] * 60_000 <= df["gameDuration"]]
+
+
 def main():
-    df = pd.read_csv(DATA_PATH)
+    df = drop_finished_rows(pd.read_csv(DATA_PATH))
     X, y, groups = df[FEATURES], df["hasWon"], df["gameId"]
 
     # Same split by game as the notebook, so the test metrics are comparable

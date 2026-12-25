@@ -12,6 +12,8 @@ He fet servir el conjunt de dades [League of Legends SOLO-Q Ranked Games](https:
 
 Conté unes 25.000 partides rankejades de solo queue de nivell Platí. Les dades inclouen una fila per partida i per instant de temps, cosa que dona un total de 242.572 files i 59 columnes.
 
+En el 41% de les partides l'última fila és posterior a `gameDuration`, és a dir, descriu una partida que ja s'ha acabat. Elimino aquestes files abans de separar les dades, i en queden 232.274 de 24.891 partides.
+
 - **Atribut a predir:** `hasWon`, que indica si l'equip blau ha guanyat
 - **Tasca:** classificació binària
 - **Freqüència:** una observació cada 2 minuts
@@ -30,7 +32,7 @@ He dividit les dades en:
 
 Totes les particions es fan a nivell de partida mitjançant `StratifiedGroupKFold`.
 
-No he inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida. També he eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
+No he inclòs `gameDuration` com a atribut, ja que només es coneix quan acaba la partida (només el faig servir per al filtre anterior). També he eliminat les quatre columnes constants i `isFirstBlood`, perquè aporta la mateixa informació que `kills > 0`. Aquesta decisió es documenta al notebook 01.
 
 Tot el preprocessament (escalat, atributs d'interacció i selecció d'atributs) s'ha ajustat exclusivament amb les dades d'entrenament, dins de pipelines de scikit-learn.
 
@@ -58,11 +60,11 @@ Abans d'entrenar, vaig fixar la següent regla d'elecció: escullo el model amb 
 | Model | ROC-AUC | Accuracy |
 |---|---|---|
 | Baseline: classe majoritària | 0,500 | 50,2% |
-| Baseline: qui porta més or | 0,866 ± 0,003 | 78,2% |
-| **Regressió logística** | **0,883 ± 0,002** | **79,6%** |
-| HistGradientBoosting | 0,882 ± 0,002 | 79,5% |
-| Random Forest | 0,880 ± 0,002 | 79,3% |
-| KNN | 0,872 ± 0,002 | 78,5% |
+| Baseline: qui porta més or | 0,856 ± 0,003 | 77,4% |
+| **Regressió logística** | **0,874 ± 0,005** | **78,6%** |
+| HistGradientBoosting | 0,873 ± 0,005 | 78,6% |
+| Random Forest | 0,871 ± 0,005 | 78,5% |
+| KNN | 0,862 ± 0,004 | 77,8% |
 
 La relació entre l'avantatge d'or i la victòria té forma de corba en S, que és justament la forma de la regressió logística, i els atributs d'interacció recullen que el pes de l'or canvia amb el minut. Per això els models basats en arbres no la milloren.
 
@@ -72,16 +74,16 @@ La regressió logística va quedar com a model escollit. Obté la millor ROC-AUC
 
 ### Avaluació final
 
-Després de triar el model, vaig fer una única avaluació sobre les 4.984 partides del conjunt de test:
+Després de triar el model, vaig fer una única avaluació sobre les 4.978 partides del conjunt de test:
 
 | Model | ROC-AUC (IC 95%) | Accuracy (IC 95%) |
 |---|---|---|
-| **Regressió logística** | **0,883** (0,875–0,890) | **79,4%** (78,6–80,1%) |
-| Baseline: qui porta més or | 0,864 (0,854–0,872) | 78,0% (77,0–78,8%) |
+| **Regressió logística** | **0,873** (0,865–0,880) | **78,8%** (78,0–79,6%) |
+| Baseline: qui porta més or | 0,852 (0,842–0,861) | 76,9% (75,9–77,8%) |
 
 Els intervals de confiança s'han calculat amb *bootstrap* a nivell de partida. Els resultats del test són coherents amb els obtinguts a la validació creuada.
 
-També he avaluat la calibració del model. El *Brier score* és de 0,140; per exemple, quan el model diu que un equip té un 75% de probabilitats de guanyar, aquest equip acaba guanyant aproximadament tres de cada quatre vegades.
+També he avaluat la calibració del model. El *Brier score* és de 0,145; per exemple, quan el model diu que un equip té un 75% de probabilitats de guanyar, aquest equip acaba guanyant aproximadament tres de cada quatre vegades.
 
 ## A partir de quin minut es pot predir amb fiabilitat?
 
@@ -89,16 +91,18 @@ Abans de mirar el conjunt de test, vaig definir un minut com a fiable quan l'acc
 
 | Model | Primer minut fiable | Fiable fins al minut |
 |---|---|---|
-| **Regressió logística** | **18** (just al llindar, amb més seguretat a partir del 20) | 40 |
-| Baseline: qui porta més or | 20 | 32 |
+| **Regressió logística** | **20** (a prop del llindar, amb més seguretat a partir del 22) | 32 |
+| Baseline: qui porta més or | 22 | 26 |
 
-La regressió logística s'avança uns dos minuts a la regla de l'or i continua sent fiable a les partides llargues. Això és especialment útil quan les partides més igualades segueixen actives i l'avantatge d'or decideix menys.
+Al test, la regressió logística s'avança uns dos minuts a la regla de l'or i continua sent fiable sis minuts més. Tard a la partida només queden les igualades, i a partir del minut 32 el model també baixa del 80%.
+
+La validació creuada no mostra clarament que el model hi arribi abans. Allà el model arriba al 80% al minut 20 i la regla de l'or al 22, però al minut 20 la regla de l'or ja és al 79,9%.
 
 Puc resumir els resultats així:
 
-- Quan el model assigna una probabilitat del 80% o més a un equip, encerta més del 90% de les vegades, independentment del minut.
+- Quan el model assigna una probabilitat del 80% o més a un equip, encerta més del 90% de les vegades a tots els minuts fins al 36. Al minut 38 és un 89%, i més endavant hi ha massa poques partides per dir-ho.
 - Al minut 10, això passa aproximadament en una de cada quatre partides.
-- Al minut 26, passa en aproximadament dues de cada tres.
+- Al minut 26, passa en gairebé dues de cada tres.
 - Els errors se solen concentrar en les partides igualades:
   - Amb menys de 1.000 d'or de diferència, el model encerta el 62% de les vegades.
   - Amb més de 7.000 d'or de diferència, l'encerta el 96%.

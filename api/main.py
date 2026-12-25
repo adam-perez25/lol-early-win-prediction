@@ -10,7 +10,7 @@ from api.model import FEATURES, MODEL_PATH, build_row
 REQUIRED = ["goldDiff", "expDiff", "champLevelDiff", "kills", "deaths", "assists",
             "wardsPlaced", "wardsDestroyed", "wardsLost"]
 SIGNED = {"goldDiff", "expDiff", "champLevelDiff"}
-RELIABLE_MINUTES = range(18, 41)  # accuracy >= 80% on the test set
+RELIABLE_MINUTES = range(20, 33)  # accuracy >= 80% on the test set
 CLEAR_FAVOURITE = 0.8
 LIMIT = 1_000_000  # far above any real game, keeps absurd numbers out
 

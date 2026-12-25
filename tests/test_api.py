@@ -1,8 +1,10 @@
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from api import main
 from api.model import FEATURES, build_row
+from api.train import drop_finished_rows
 
 EVEN_GAME = {
     "frame": 20, "goldDiff": 0, "expDiff": 0, "champLevelDiff": 0,
@@ -40,8 +42,8 @@ def test_probabilities_add_up_and_follow_the_gold(client):
     assert behind["predicted_winner"] == "red" and behind["clear_favourite"]
 
 
-def test_reliable_minute_is_18_to_40(client):
-    flags = [predict(client, frame=m)["reliable_minute"] for m in (16, 18, 40, 42)]
+def test_reliable_minute_is_20_to_32(client):
+    flags = [predict(client, frame=m)["reliable_minute"] for m in (18, 20, 32, 34)]
     assert flags == [False, True, True, False]
 
 
@@ -55,3 +57,8 @@ def test_missing_model_answers_503(monkeypatch):
     client = TestClient(main.app)
     assert client.get("/health").status_code == 503
     assert client.post("/predict", json=EVEN_GAME).status_code == 503
+
+
+def test_rows_after_the_end_of_the_game_are_dropped():
+    rows = pd.DataFrame({"frame": [10, 12, 14], "gameDuration": [720_000] * 3})
+    assert list(drop_finished_rows(rows)["frame"]) == [10, 12]

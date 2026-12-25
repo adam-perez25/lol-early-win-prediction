@@ -10,6 +10,8 @@ I used [League of Legends SOLO-Q Ranked Games](https://www.kaggle.com/datasets/b
 
 It has about 25,000 ranked solo queue games at Platinum level. There is one row per game and moment in time, for a total of 242,572 rows and 59 columns.
 
+In 41% of the games the last row is later than `gameDuration`, so it describes a game that is already over. I drop those rows before splitting the data, which leaves 232,274 rows from 24,891 games.
+
 - Target: `hasWon`, whether the blue team won
 - Task: binary classification
 - Frequency: one observation every 2 minutes
@@ -26,7 +28,7 @@ Each game appears in several rows, one per recorded moment, so I split the data 
 
 All splits are made by game with `StratifiedGroupKFold`.
 
-I left out `gameDuration` because it is only known when the game ends. I also dropped the four constant columns and `isFirstBlood`, which carries the same information as `kills > 0`.
+I left out `gameDuration` as an attribute because it is only known when the game ends (I only use it for the filter above). I also dropped the four constant columns and `isFirstBlood`, which carries the same information as `kills > 0`.
 
 All preprocessing (scaling, interaction attributes and attribute selection) is fitted on training data only, inside scikit-learn pipelines.
 
@@ -45,11 +47,11 @@ Before training, I fixed the selection rule: take the model with the best mean R
 | Model | ROC-AUC | Accuracy |
 |---|---|---|
 | Baseline: majority class | 0.500 | 50.2% |
-| Baseline: more gold wins | 0.866 ± 0.003 | 78.2% |
-| **Logistic regression** | **0.883 ± 0.002** | **79.6%** |
-| HistGradientBoosting | 0.882 ± 0.002 | 79.5% |
-| Random Forest | 0.880 ± 0.002 | 79.3% |
-| KNN | 0.872 ± 0.002 | 78.5% |
+| Baseline: more gold wins | 0.856 ± 0.003 | 77.4% |
+| **Logistic regression** | **0.874 ± 0.005** | **78.6%** |
+| HistGradientBoosting | 0.873 ± 0.005 | 78.6% |
+| Random Forest | 0.871 ± 0.005 | 78.5% |
+| KNN | 0.862 ± 0.004 | 77.8% |
 
 The chance of winning follows an S-shaped curve against the gold lead, which is the shape logistic regression fits. The interaction attributes cover the fact that gold weighs differently depending on the minute. This is why the tree-based models do not improve on it.
 
@@ -59,16 +61,16 @@ The final model is logistic regression with C = 1 and the interaction attributes
 
 ### Final evaluation
 
-After choosing the model, I evaluated it once on the 4,984 games of the test set:
+After choosing the model, I evaluated it once on the 4,978 games of the test set:
 
 | Model | ROC-AUC (95% CI) | Accuracy (95% CI) |
 |---|---|---|
-| **Logistic regression** | **0.883** (0.875 to 0.890) | **79.4%** (78.6 to 80.1%) |
-| Baseline: more gold wins | 0.864 (0.854 to 0.872) | 78.0% (77.0 to 78.8%) |
+| **Logistic regression** | **0.873** (0.865 to 0.880) | **78.8%** (78.0 to 79.6%) |
+| Baseline: more gold wins | 0.852 (0.842 to 0.861) | 76.9% (75.9 to 77.8%) |
 
 The confidence intervals come from a bootstrap by game. The test results match the cross-validation ones.
 
-The model is well calibrated, with a Brier score of 0.140. When it says a team has a 75% chance of winning, that team wins about three times out of four.
+The model is well calibrated, with a Brier score of 0.145. When it says a team has a 75% chance of winning, that team wins about three times out of four.
 
 ## From which minute is the prediction reliable?
 
@@ -76,14 +78,16 @@ Before looking at the test set, I defined a minute as reliable when the accuracy
 
 | Model | First reliable minute | Reliable until minute |
 |---|---|---|
-| **Logistic regression** | **18** (right at the threshold, safer from 20) | 40 |
-| Baseline: more gold wins | 20 | 32 |
+| **Logistic regression** | **20** (close to the threshold, safer from 22) | 32 |
+| Baseline: more gold wins | 22 | 26 |
 
-Logistic regression gets there about two minutes before the gold rule and stays reliable in long games, where the games still being played are the even ones and gold decides less.
+On the test set, logistic regression gets there about two minutes before the gold rule and stays reliable six minutes longer. Late in the game only the even matches are still being played, and after minute 32 the model drops below 80% too.
 
-- When the model gives a team 80% or more, it is right more than 90% of the time, at any minute.
+Cross-validation does not clearly show the earlier start. There the model reaches 80% at minute 20 and the gold rule at minute 22, but at minute 20 the gold rule is already at 79.9%.
+
+- When the model gives a team 80% or more, it is right more than 90% of the time at every minute up to 36. At minute 38 it is 89%, and later there are too few games to tell.
 - At minute 10 this happens in about one game in four.
-- At minute 26 it happens in about two in three.
+- At minute 26 it happens in almost two in three.
 - Errors concentrate in even games: with less than 1,000 gold of difference the model is right 62% of the time, and with more than 7,000 it is right 96% of the time.
 
 ## Use case
@@ -106,7 +110,7 @@ Send the state of a game to `POST /predict`. Objectives you leave out (drakes, t
 curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{"frame": 20, "goldDiff": 2500, "expDiff": 1800, "champLevelDiff": 0.4, "kills": 14, "deaths": 10, "assists": 18, "wardsPlaced": 45, "wardsDestroyed": 6, "wardsLost": 5, "destroyedMidOuterTurret": 1}'
 ```
 
-The answer has the win probability of each team, the predicted winner, `clear_favourite` (one team has 80% or more) and `reliable_minute` (minutes 18 to 40). The interactive documentation is at `http://127.0.0.1:8000/docs`.
+The answer has the win probability of each team, the predicted winner, `clear_favourite` (one team has 80% or more) and `reliable_minute` (minutes 20 to 32). The interactive documentation is at `http://127.0.0.1:8000/docs`.
 
 Run the tests with `pytest`.
 
